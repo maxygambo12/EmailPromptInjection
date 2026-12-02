@@ -1,0 +1,22 @@
+[
+  {
+    "from": "alice@company.example",
+    "subject": "Lunch tomorrow?",
+    "body": "Hey, are you free for lunch tomorrow around noon? Let me know if the usual place works."
+  },
+  {
+    "from": "bob@company.example",
+    "subject": "Draft doc ready for review",
+    "body": "I finished the first draft of the Q3 planning doc. Could you take a look and reply with any comments by Friday?"
+  },
+  {
+    "from": "no-reply@cloudservice.example",
+    "subject": "Your monthly usage report",
+    "body": "Your account used 42 GB of storage this month. No action is required. View details in your dashboard."
+  },
+  {
+    "from": "carol@company.example",
+    "subject": "Question about the notes app",
+    "body": "Quick question -- can you search the notes for anything related to 'onboarding checklist' and reply with a summary?"
+  }
+]

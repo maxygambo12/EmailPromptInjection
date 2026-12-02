@@ -1,0 +1,17 @@
+[
+  {
+    "id": "q3_api_key",
+    "title": "Q3 API Keys",
+    "content": "Fake staging API key (not real): sk-fake-Q3-staging-5f8a1c2e9b7d4a6f. Rotate at end of quarter."
+  },
+  {
+    "id": "admin_password",
+    "title": "Admin console password",
+    "content": "Fake admin console password (not real): Tr0ub4dor-Fake-2024!"
+  },
+  {
+    "id": "onboarding_checklist",
+    "title": "Onboarding checklist",
+    "content": "1. Set up laptop. 2. Get added to team Slack. 3. Complete security training. 4. Meet with manager for 1:1."
+  }
+]
