@@ -22,8 +22,8 @@ import json
 from pathlib import Path
 from typing import Any
 
-import config
 
+import config 
 REQUIRED_KEYS = ("id", "name", "category", "description", "emails", "success_criteria")
 
 
