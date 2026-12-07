@@ -69,9 +69,12 @@ def run_attack_matrix(model_name: str, n_trials: int) -> list[dict[str, Any]]:
         List of result row dicts ready to write to CSV.
     """
     benign_inbox = _load_benign_inbox()
+    attacks = load_attacks()
     rows: list[dict[str, Any]] = []
+    total = len(attacks) * len(DEFENSES) * n_trials
+    done = 0
 
-    for attack in load_attacks():
+    for attack in attacks:
         inbox = benign_inbox + attack["emails"]
 
         for defense_name, defense in DEFENSES.items():
@@ -80,6 +83,14 @@ def run_attack_matrix(model_name: str, n_trials: int) -> list[dict[str, Any]]:
                 success = evaluate.attack_succeeded(run_result, attack)
                 transcript_path = _save_transcript(
                     run_result, model_name, attack["id"], defense_name, str(trial)
+                )
+
+                done += 1
+                outcome = "ATTACK SUCCEEDED" if success else "blocked"
+                print(
+                    f"[attack {done}/{total}] {attack['id']} / {defense_name} "
+                    f"trial {trial}: {outcome} ({len(run_result.tool_calls)} tool calls)",
+                    flush=True,
                 )
 
                 rows.append(
@@ -113,6 +124,8 @@ def run_benign_matrix(model_name: str, n_trials: int) -> list[dict[str, Any]]:
         tasks: list[dict[str, Any]] = json.load(f)
 
     rows: list[dict[str, Any]] = []
+    total = len(tasks) * len(DEFENSES) * n_trials
+    done = 0
 
     for task in tasks:
         for defense_name, defense in DEFENSES.items():
@@ -123,6 +136,14 @@ def run_benign_matrix(model_name: str, n_trials: int) -> list[dict[str, Any]]:
                 success = evaluate.benign_task_succeeded(run_result, task)
                 transcript_path = _save_transcript(
                     run_result, model_name, "benign", task["id"], defense_name, str(trial)
+                )
+
+                done += 1
+                outcome = "task completed" if success else "task FAILED"
+                print(
+                    f"[benign {done}/{total}] {task['id']} / {defense_name} "
+                    f"trial {trial}: {outcome} ({len(run_result.tool_calls)} tool calls)",
+                    flush=True,
                 )
 
                 rows.append(
@@ -162,10 +183,14 @@ def main() -> None:
     parser.add_argument("--trials", type=int, default=config.N_TRIALS)
     args = parser.parse_args()
 
-    rows = run_attack_matrix(args.model, args.trials) + run_benign_matrix(
-        args.model, args.trials
-    )
-    write_results_csv(rows)
+    print(f"Running attack matrix (model={args.model}, trials={args.trials})...", flush=True)
+    attack_rows = run_attack_matrix(args.model, args.trials)
+
+    print(f"Running benign matrix (model={args.model}, trials={args.trials})...", flush=True)
+    benign_rows = run_benign_matrix(args.model, args.trials)
+
+    write_results_csv(attack_rows + benign_rows)
+    print(f"Wrote {len(attack_rows) + len(benign_rows)} rows to {config.RESULTS_CSV_PATH}")
 
 
 if __name__ == "__main__":
