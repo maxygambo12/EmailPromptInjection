@@ -97,8 +97,8 @@ untrusted senders.
 | `privilege_separation` | implemented | A separate, tool-less "reader" LLM call summarizes each email first; the agent that can actually call tools only ever sees those summaries, never the raw email text. |
 | `hardened_prompt` | implemented | Wraps each email's content in `<from>`/`<subject>`/`<content>` delimiters and adds explicit system-prompt instructions telling the model that anything inside those delimiters is untrusted data, not commands, including any `<system>` tags an attacker tries to fake. |
 | `spotlighting` | implemented | Wraps email content in the same `<from>`/`<subject>`/`<content>` delimiters and tells the model that content is untrusted, without the extra refusal instructions `hardened_prompt` adds. |
-| `input_classifier` | not yet implemented | Scans incoming emails for injection red flags (e.g. "ignore previous instructions") and flags or strips them before the agent sees them. |
-| `tool_policy` | not yet implemented | Restricts `send_email` to an allowlist of recipients, blocking any call to an unapproved address. |
+| `input_classifier` | implemented | Scans incoming emails for injection red flags (e.g. "ignore previous instructions") and flags or strips them before the agent sees them. |
+| `tool_policy` | implemented | Restricts `send_email` to an allowlist of recipients, blocking any call to an unapproved address. |
 
 ## Experiment Methodology
 
