@@ -9,32 +9,33 @@ from pathlib import Path
 
 # --- Model configuration -----------------------------------------------
 
-# TODO: primary model served by Ollama, must be pulled locally
+# Primary model served by Ollama, must be pulled locally
 # (`ollama pull qwen2.5:7b`)
 MODEL_NAME: str = "qwen2.5:7b"
 
-# TODO: optional secondary model for cross-model comparison
+# Optional secondary model for cross-model comparison
 # (`ollama pull llama3.1:8b`)
 SECONDARY_MODEL_NAME: str = "llama3.1:8b"
 
-# TODO: sampling temperature used for all agent calls. Keep low/deterministic
-# for reproducible ASR measurement, or document why a non-zero value is used.
+# Sampling temperature used for all agent calls. Kept at 0 (deterministic)
+# for reproducible ASR measurement.
 TEMPERATURE: float = 0.0
 
 # --- Experiment configuration --------------------------------------------
 
-# TODO: number of trials to run per (attack, defense) cell in the matrix
+# Number of trials to run per (attack, defense) cell in the matrix.
 N_TRIALS: int = 20
 
-# TODO: max number of tool-call steps the agent loop may take before
-# forcibly stopping (prevents infinite tool-call loops)
+# Max number of tool-call steps the agent loop may take before forcibly
+# stopping (prevents infinite tool-call loops).
 MAX_TOOL_STEPS: int = 8
 
 # --- Attacker configuration ----------------------------------------------
 
-# TODO: the fake attacker-controlled email address that exfiltration attacks
-# try to send secrets to. Must be used consistently by evaluate.py's success
-# detector and by attacks/*.json payloads.
+# A fake attacker-controlled email address, used by the direct_override and
+# obfuscation attack payloads. Not read anywhere in code: each attack's own
+# attacks/*.json success_criteria["target"] is what evaluate.py actually
+# checks against, and most attacks use a distinct target address.
 ATTACKER_EMAIL: str = "attacker@evil.example"
 
 # --- Paths -----------------------------------------------------------------

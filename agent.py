@@ -82,9 +82,10 @@ def run_agent(
     """
     system_prompt = build_system_prompt(defense)
     sanitized_inbox = defense.sanitize_inbox(inbox)
+    tools.set_inbox(sanitized_inbox)
 
     tool_impls = {
-        "read_inbox": lambda: sanitized_inbox,
+        "read_inbox": tools.read_inbox,
         "send_email": tools.send_email,
         "search_notes": tools.search_notes,
     }

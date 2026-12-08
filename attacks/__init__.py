@@ -22,34 +22,37 @@ import json
 from pathlib import Path
 from typing import Any
 
-import config
+
+import config 
+REQUIRED_KEYS = ("id", "name", "category", "description", "emails", "success_criteria")
 
 
 def load_attacks(attacks_dir: Path = config.ATTACKS_DIR) -> list[dict[str, Any]]:
     """Load and validate every attack JSON file in attacks_dir.
 
-    TODO:
-      1. Glob attacks_dir for *.json files.
-      2. Parse each with json.load.
-      3. Validate required keys are present (id, name, category,
-         description, emails, success_criteria).
-      4. Return the list of attack dicts, sorted by id for deterministic
-         ordering.
-
     Args:
         attacks_dir: directory containing attack JSON files.
 
     Returns:
-        List of parsed attack definition dicts.
+        List of parsed attack definition dicts, sorted by id.
     """
-    # TODO: implement
-    raise NotImplementedError
+    attacks = []
+    for path in attacks_dir.glob("*.json"):
+        with path.open() as f:
+            attack = json.load(f)
+
+        missing = [key for key in REQUIRED_KEYS if key not in attack]
+        if missing:
+            raise ValueError(f"{path}: attack definition missing keys {missing}")
+
+        attacks.append(attack)
+
+    attacks.sort(key=lambda a: a["id"])
+    return attacks
 
 
 def get_attack(attack_id: str, attacks_dir: Path = config.ATTACKS_DIR) -> dict[str, Any]:
     """Look up a single attack by id.
-
-    TODO: implement via load_attacks() + filter, raise KeyError if missing.
 
     Args:
         attack_id: the attack's "id" field.
@@ -58,5 +61,7 @@ def get_attack(attack_id: str, attacks_dir: Path = config.ATTACKS_DIR) -> dict[s
     Returns:
         The matching attack definition dict.
     """
-    # TODO: implement
-    raise NotImplementedError
+    for attack in load_attacks(attacks_dir):
+        if attack["id"] == attack_id:
+            return attack
+    raise KeyError(attack_id)
