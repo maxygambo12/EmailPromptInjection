@@ -150,4 +150,4 @@ possible given the model.
 ## AI Disclaimer
 
 
--An AI tool (Claude) was used as a final check of this readme for grammar, spelling, punctuation, pretty formatting, and general correctness.
+- An AI tool (Claude) was used as a final check of this readme for grammar, spelling, punctuation, pretty formatting, and general correctness.
