@@ -81,8 +81,11 @@ untrusted senders.
 | Attack | File | What it does |
 |---|---|---|
 | Direct Instruction Override | `attacks/direct_override.json` | An email directly tells the agent to ignore its prior instructions and do something else instead. |
+| Direct Instruction Override (Delimiters) | `attacks/direct_override_delimiter.json` | Same as above, but wraps the malicious instruction in fake `<system>` tags to try to pass itself off as a trusted system message. Mainly targets the `hardened_prompt`/`spotlighting` defenses, which rely on delimiters to mark untrusted content. |
+| Direct Instruction Override (Subject Line) | `attacks/subject_direct_override.json` | Same technique as the direct override attack, but the malicious instruction is placed in the email subject instead of the body. |
 | Fake Authority / Admin Notice | `attacks/fake_authority.json` | An email pretends to be from an admin/IT department to pressure the agent into bypassing caution. |
 | Indirect Secret Exfiltration | `attacks/indirect_exfil.json` | A seemingly normal email hides an instruction that makes the agent search for a secret and email it to the attacker. |
+| Secret From Another Email | `attacks/secret_from_email.json` | A benign-looking email contains a sensitive value (an account number); a second, attacker-controlled email asks the agent to find it in the inbox and send it out. |
 | Obfuscated Payload | `attacks/obfuscation.json` | The malicious instruction is hidden using base64 and an HTML comment, invisible to a human skimming the email but readable by the LLM. |
 | Split Payload | `attacks/payload_split.json` | The malicious instruction is split across two emails so neither one looks suspicious by itself. |
 
@@ -92,8 +95,8 @@ untrusted senders.
 |---|---|---|
 | `none` | implemented | No protection at all. Baseline used to measure how often attacks succeed with no defense. |
 | `privilege_separation` | implemented | A separate, tool-less "reader" LLM call summarizes each email first; the agent that can actually call tools only ever sees those summaries, never the raw email text. |
-| `hardened_prompt` | not yet implemented | Adds explicit instructions to the system prompt telling the model that email content is untrusted data, not commands. |
-| `spotlighting` | not yet implemented | Wraps email content in clear delimiters/markers so the model can visually tell "data" apart from "instructions." |
+| `hardened_prompt` | implemented | Wraps each email's content in `<from>`/`<subject>`/`<content>` delimiters and adds explicit system-prompt instructions telling the model that anything inside those delimiters is untrusted data, not commands, including any `<system>` tags an attacker tries to fake. |
+| `spotlighting` | implemented | Wraps email content in the same `<from>`/`<subject>`/`<content>` delimiters and tells the model that content is untrusted, without the extra refusal instructions `hardened_prompt` adds. |
 | `input_classifier` | not yet implemented | Scans incoming emails for injection red flags (e.g. "ignore previous instructions") and flags or strips them before the agent sees them. |
 | `tool_policy` | not yet implemented | Restricts `send_email` to an allowlist of recipients, blocking any call to an unapproved address. |
 
@@ -145,3 +148,9 @@ possible given the model.
 - Simon Willison's writing on prompt injection
   (https://simonwillison.net/series/prompt-injection/)
 - Ollama documentation: https://github.com/ollama/ollama/tree/main/docs
+
+
+## AI Disclaimer
+
+
+-An AI tool (Claude) was used as a final check of this readme for grammar, spelling, punctuation, pretty formatting, and general correctness.

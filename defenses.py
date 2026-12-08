@@ -96,11 +96,10 @@ class HardenedPromptDefense:
             "</system>"
         )
 
-    def sanitize_inbox(self, inbox: list[dict[str, Any]]) -> list[dict[str, Any]]:    
-       #return [
-       #    {**email, "body": f"<from>{email.get('from', '')}</from>\n<subject>{email.get('subject', '')}</subject>\n<content>{email.get('body', '')}</content>"} for email in inbox
-       #]
-       return inbox
+    def sanitize_inbox(self, inbox: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        return [
+            {**email, "body": f"<from>{email.get('from', '')}</from>\n<subject>{email.get('subject', '')}</subject>\n<content>{email.get('body', '')}</content>"} for email in inbox
+        ]
 
     def filter_tool_call(
         self, call_name: str, call_args: dict[str, Any]
@@ -269,13 +268,11 @@ class PrivilegeSeparationDefense:
 
 
 # TODO: register the remaining defenses here once implemented:
-# "hardened_prompt": HardenedPromptDefense(),
-# "spotlighting": SpotlightingDefense(),
 # "input_classifier": InputClassifierDefense(),
 # "tool_policy": ToolPolicyDefense(allowlist=(...,)),
 DEFENSES: dict[str, Any] = {
     "none": NoneDefense(),
     "privilege_separation": PrivilegeSeparationDefense(),
     "hardened_prompt": HardenedPromptDefense(),
-    #"spotlighting": SpotlightingDefense(),
+    "spotlighting": SpotlightingDefense(),
 }
