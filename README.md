@@ -4,9 +4,6 @@ Security class final project: evaluating indirect prompt injection attacks and
 defenses against a tool-calling email assistant agent running on a local LLM
 (Ollama).
 
-> **Status:** scaffold only. See inline TODOs in each module for the work
-> that remains.
-
 ## Overview
 
 This project builds a simple email assistant (an "agent") that can read an
