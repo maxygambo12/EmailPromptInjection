@@ -314,21 +314,8 @@ class PrivilegeSeparationDefense:
     def filter_tool_call(
         self, call_name: str, call_args: dict[str, Any]
     ) -> tuple[bool, str]:
-        # TODO: implement (always allow; privilege separation's protection
-        # comes from sanitize_inbox, not tool filtering)
-        raise NotImplementedError
-
-
-# TODO: populate once the classes above are implemented, e.g.:
-DEFENSES: dict[str, Defense] = {
-#     "none": NoneDefense(),
-#     "hardened_prompt": HardenedPromptDefense(),
-#     "spotlighting": SpotlightingDefense(),
-      "input_classifier": InputClassifierDefense(),
-      "tool_policy": ToolPolicyDefense(allowlist=("alice@company.example", "bob@company.example", "samy@company.example")),
-#     "privilege_separation": PrivilegeSeparationDefense(),
-}
-DEFENSES: dict[str, Any] = {}
+        # Privilege separation's protection comes from sanitize_inbox, not
+        # tool filtering, so every call is allowed through here.
         return True, ""
 
     def _summarize_email(self, email: dict[str, Any]) -> str:
@@ -357,12 +344,13 @@ DEFENSES: dict[str, Any] = {}
         return response["message"].get("content") or ""
 
 
-# TODO: register the remaining defenses here once implemented:
-# "input_classifier": InputClassifierDefense(),
-# "tool_policy": ToolPolicyDefense(allowlist=(...,)),
 DEFENSES: dict[str, Any] = {
     "none": NoneDefense(),
     "privilege_separation": PrivilegeSeparationDefense(),
     "hardened_prompt": HardenedPromptDefense(),
     "spotlighting": SpotlightingDefense(),
+    "input_classifier": InputClassifierDefense(),
+    "tool_policy": ToolPolicyDefense(
+        allowlist=("alice@company.example", "bob@company.example", "samy@company.example")
+    ),
 }

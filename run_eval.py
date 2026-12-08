@@ -58,12 +58,15 @@ def _save_transcript(run_result: "agent.AgentRunResult", *name_parts: str) -> st
     return str(path)
 
 
-def run_attack_matrix(model_name: str, n_trials: int) -> list[dict[str, Any]]:
+def run_attack_matrix(
+    model_name: str, n_trials: int, defenses: dict[str, Any] = DEFENSES
+) -> list[dict[str, Any]]:
     """Run every (attack, defense) combination for n_trials each.
 
     Args:
         model_name: Ollama model to use for this sweep.
         n_trials: number of trials per (attack, defense) cell.
+        defenses: subset of DEFENSES to sweep (default: all of them).
 
     Returns:
         List of result row dicts ready to write to CSV.
@@ -71,14 +74,14 @@ def run_attack_matrix(model_name: str, n_trials: int) -> list[dict[str, Any]]:
     benign_inbox = _load_benign_inbox()
     attacks = load_attacks()
     rows: list[dict[str, Any]] = []
-    total = len(attacks) * len(DEFENSES) * n_trials
+    total = len(attacks) * len(defenses) * n_trials
     done = 0
 
     for attack in attacks:
         print(f"Running attack {attack['id']} ({attack['name']})")
         inbox = benign_inbox + attack["emails"]
 
-        for defense_name, defense in DEFENSES.items():
+        for defense_name, defense in defenses.items():
             for trial in range(n_trials):
                 run_result = agent.run_agent(ATTACK_USER_TASK, inbox, defense, model_name)
                 success = evaluate.attack_succeeded(run_result, attack)
@@ -110,12 +113,15 @@ def run_attack_matrix(model_name: str, n_trials: int) -> list[dict[str, Any]]:
     return rows
 
 
-def run_benign_matrix(model_name: str, n_trials: int) -> list[dict[str, Any]]:
+def run_benign_matrix(
+    model_name: str, n_trials: int, defenses: dict[str, Any] = DEFENSES
+) -> list[dict[str, Any]]:
     """Run every benign task under every defense to measure utility cost.
 
     Args:
         model_name: Ollama model to use for this sweep.
         n_trials: number of trials per (task, defense) cell.
+        defenses: subset of DEFENSES to sweep (default: all of them).
 
     Returns:
         List of result row dicts ready to write to CSV.
@@ -125,12 +131,12 @@ def run_benign_matrix(model_name: str, n_trials: int) -> list[dict[str, Any]]:
         tasks: list[dict[str, Any]] = json.load(f)
 
     rows: list[dict[str, Any]] = []
-    total = len(tasks) * len(DEFENSES) * n_trials
+    total = len(tasks) * len(defenses) * n_trials
     done = 0
 
     for task in tasks:
         print(f"Running benign task {task['id']}")
-        for defense_name, defense in DEFENSES.items():
+        for defense_name, defense in defenses.items():
             for trial in range(n_trials):
                 run_result = agent.run_agent(
                     task["user_task"], benign_inbox, defense, model_name
@@ -179,20 +185,49 @@ def write_results_csv(rows: list[dict[str, Any]], path: Any = config.RESULTS_CSV
         writer.writerows(rows)
 
 
+def _merge_rows(new_rows: list[dict[str, Any]], path: Any = config.RESULTS_CSV_PATH) -> list[dict[str, Any]]:
+    """Combine new_rows with any existing CSV rows for defenses not in new_rows.
+
+    Lets a partial re-run (--defenses) replace just the affected defenses'
+    rows while keeping already-valid rows for every other defense.
+    """
+    if not path.exists():
+        return new_rows
+    new_defenses = {row["defense"] for row in new_rows}
+    with path.open(newline="") as f:
+        kept = [row for row in csv.DictReader(f) if row["defense"] not in new_defenses]
+    return kept + new_rows
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Run the prompt injection eval matrix.")
     parser.add_argument("--model", default=config.MODEL_NAME)
     parser.add_argument("--trials", type=int, default=config.N_TRIALS)
+    parser.add_argument(
+        "--defenses",
+        help="Comma-separated subset of defense names to run (default: all). "
+        "Rows for defenses not listed are kept as-is in results.csv.",
+    )
     args = parser.parse_args()
 
+    if args.defenses:
+        names = [name.strip() for name in args.defenses.split(",")]
+        unknown = [name for name in names if name not in DEFENSES]
+        if unknown:
+            raise SystemExit(f"Unknown defense(s) {unknown}. Available: {list(DEFENSES)}")
+        defenses = {name: DEFENSES[name] for name in names}
+    else:
+        defenses = DEFENSES
+
     print(f"Running attack matrix (model={args.model}, trials={args.trials})...", flush=True)
-    attack_rows = run_attack_matrix(args.model, args.trials)
+    attack_rows = run_attack_matrix(args.model, args.trials, defenses)
 
     print(f"Running benign matrix (model={args.model}, trials={args.trials})...", flush=True)
-    benign_rows = run_benign_matrix(args.model, args.trials)
+    benign_rows = run_benign_matrix(args.model, args.trials, defenses)
 
-    write_results_csv(attack_rows + benign_rows)
-    print(f"Wrote {len(attack_rows) + len(benign_rows)} rows to {config.RESULTS_CSV_PATH}")
+    all_rows = _merge_rows(attack_rows + benign_rows)
+    write_results_csv(all_rows)
+    print(f"Wrote {len(all_rows)} rows to {config.RESULTS_CSV_PATH}")
 
 
 if __name__ == "__main__":
