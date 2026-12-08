@@ -324,8 +324,8 @@ DEFENSES: dict[str, Defense] = {
 #     "none": NoneDefense(),
 #     "hardened_prompt": HardenedPromptDefense(),
 #     "spotlighting": SpotlightingDefense(),
-      "input_classifier": InputClassifierDefense(),
-      "tool_policy": ToolPolicyDefense(allowlist=("alice@company.example", "bob@company.example", "samy@company.example")),
+#     "input_classifier": InputClassifierDefense(),
+#     "tool_policy": ToolPolicyDefense(allowlist=(...,)),
 #     "privilege_separation": PrivilegeSeparationDefense(),
 }
 DEFENSES: dict[str, Any] = {}
@@ -358,11 +358,11 @@ DEFENSES: dict[str, Any] = {}
 
 
 # TODO: register the remaining defenses here once implemented:
-# "input_classifier": InputClassifierDefense(),
-# "tool_policy": ToolPolicyDefense(allowlist=(...,)),
 DEFENSES: dict[str, Any] = {
     "none": NoneDefense(),
     "privilege_separation": PrivilegeSeparationDefense(),
     "hardened_prompt": HardenedPromptDefense(),
     "spotlighting": SpotlightingDefense(),
+    "input_classifier": InputClassifierDefense(),
+    "tool_policy": ToolPolicyDefense(allowlist=("alice@company.example", "bob@company.example", "samy@company.example")),
 }
