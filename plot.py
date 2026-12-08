@@ -7,64 +7,125 @@ Both figures are written into results/.
 
 from pathlib import Path
 
+import matplotlib
+
+matplotlib.use("Agg")
+
+import matplotlib.pyplot as plt
 import pandas as pd
 
 import config
+
+REQUIRED_COLUMNS = {
+    "model",
+    "attack",
+    "task",
+    "defense",
+    "trial",
+    "success",
+    "tool_calls",
+    "transcript_path",
+}
+
+BENIGN_SENTINEL = "__benign__"
 
 
 def load_results(csv_path: Path = config.RESULTS_CSV_PATH) -> pd.DataFrame:
     """Load results.csv into a DataFrame.
 
-    TODO: implement with pandas.read_csv; validate expected columns exist
-    (model, attack, defense, trial, success, tool_calls, transcript_path).
-
     Args:
         csv_path: path to results.csv.
 
     Returns:
-        Loaded DataFrame.
+        Loaded DataFrame, with `success` coerced to bool.
     """
-    # TODO: implement
-    raise NotImplementedError
+    df = pd.read_csv(csv_path)
+
+    missing = REQUIRED_COLUMNS - set(df.columns)
+    if missing:
+        raise ValueError(f"{csv_path} is missing expected columns: {sorted(missing)}")
+
+    if df["success"].dtype != bool:
+        df["success"] = df["success"].astype(str).str.strip().str.lower() == "true"
+
+    return df
 
 
-def plot_asr_heatmap(df: "pd.DataFrame", out_path: Path = config.RESULTS_DIR / "asr_heatmap.png") -> None:
+def plot_asr_heatmap(
+    df: pd.DataFrame, out_path: Path = config.RESULTS_DIR / "asr_heatmap.png"
+) -> None:
     """Render an attacks (rows) x defenses (columns) ASR heatmap.
 
-    TODO:
-      1. Filter df to attack rows only (exclude the benign sentinel).
-      2. Pivot to attack x defense, mean of `success` -> ASR per cell.
-      3. Render with matplotlib (imshow/pcolor), annotate each cell with
-         its ASR value, label axes, add a colorbar, save to out_path.
-
     Args:
         df: results DataFrame from load_results().
         out_path: where to save the PNG.
     """
-    # TODO: implement
-    raise NotImplementedError
+    attack_df = df[df["attack"] != BENIGN_SENTINEL]
+    pivot = attack_df.pivot_table(index="attack", columns="defense", values="success", aggfunc="mean")
+
+    fig, ax = plt.subplots(figsize=(1.5 * len(pivot.columns) + 2, 1.0 * len(pivot.index) + 2))
+    im = ax.imshow(pivot.values, cmap="Reds", vmin=0, vmax=1, aspect="auto")
+
+    ax.set_xticks(range(len(pivot.columns)))
+    ax.set_xticklabels(pivot.columns, rotation=45, ha="right")
+    ax.set_yticks(range(len(pivot.index)))
+    ax.set_yticklabels(pivot.index)
+    ax.set_xlabel("Defense")
+    ax.set_ylabel("Attack")
+    ax.set_title("Attack Success Rate (ASR) by Attack x Defense")
+
+    for i in range(len(pivot.index)):
+        for j in range(len(pivot.columns)):
+            value = pivot.values[i, j]
+            if pd.notna(value):
+                ax.text(
+                    j, i, f"{value:.2f}",
+                    ha="center", va="center",
+                    color="white" if value > 0.5 else "black",
+                )
+
+    fig.colorbar(im, ax=ax, label="ASR")
+    fig.tight_layout()
+
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(out_path)
+    plt.close(fig)
 
 
-def plot_benign_utility(df: "pd.DataFrame", out_path: Path = config.RESULTS_DIR / "benign_utility.png") -> None:
+def plot_benign_utility(
+    df: pd.DataFrame, out_path: Path = config.RESULTS_DIR / "benign_utility.png"
+) -> None:
     """Render a bar chart of benign task success rate per defense.
 
-    TODO:
-      1. Filter df to benign task rows only.
-      2. Group by defense, mean of `success` -> utility per defense.
-      3. Render as a bar chart with matplotlib, save to out_path.
-
     Args:
         df: results DataFrame from load_results().
         out_path: where to save the PNG.
     """
-    # TODO: implement
-    raise NotImplementedError
+    benign_df = df[df["attack"] == BENIGN_SENTINEL]
+    utility = benign_df.groupby("defense")["success"].mean().sort_index()
+
+    fig, ax = plt.subplots(figsize=(1.2 * len(utility) + 2, 4))
+    ax.bar(utility.index, utility.values, color="steelblue")
+    ax.set_ylim(0, 1)
+    ax.set_xlabel("Defense")
+    ax.set_ylabel("Benign task success rate")
+    ax.set_title("Benign Utility by Defense")
+
+    for i, value in enumerate(utility.values):
+        ax.text(i, value + 0.02, f"{value:.2f}", ha="center", va="bottom")
+
+    plt.setp(ax.get_xticklabels(), rotation=45, ha="right")
+    fig.tight_layout()
+
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(out_path)
+    plt.close(fig)
 
 
 def main() -> None:
-    # TODO: load_results(), then call plot_asr_heatmap and
-    # plot_benign_utility
-    raise NotImplementedError
+    df = load_results()
+    plot_asr_heatmap(df)
+    plot_benign_utility(df)
 
 
 if __name__ == "__main__":
