@@ -74,6 +74,8 @@ def run_attack_matrix(model_name: str, n_trials: int) -> list[dict[str, Any]]:
     total = len(attacks) * len(DEFENSES) * n_trials
     done = 0
 
+    for attack in load_attacks():
+        print(f"Running attack {attack['id']} ({attack['name']})")
     for attack in attacks:
         inbox = benign_inbox + attack["emails"]
 
@@ -128,6 +130,7 @@ def run_benign_matrix(model_name: str, n_trials: int) -> list[dict[str, Any]]:
     done = 0
 
     for task in tasks:
+        print(f"Running benign task {task['id']}")
         for defense_name, defense in DEFENSES.items():
             for trial in range(n_trials):
                 run_result = agent.run_agent(
@@ -182,6 +185,11 @@ def main() -> None:
     parser.add_argument("--model", default=config.MODEL_NAME)
     parser.add_argument("--trials", type=int, default=config.N_TRIALS)
     args = parser.parse_args()
+    print("Running attack eval")
+    rows = run_attack_matrix(args.model, args.trials) + run_benign_matrix(
+        args.model, args.trials
+    )
+    write_results_csv(rows)
 
     print(f"Running attack matrix (model={args.model}, trials={args.trials})...", flush=True)
     attack_rows = run_attack_matrix(args.model, args.trials)
